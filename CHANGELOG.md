@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.0
 
 - Commands can be used inside sentences by putting the place name in brackets: `Meet at @gmap(Shibuya Station) at noon.` / `@map（渋谷駅）で待ち合わせ`. The place name becomes a link. Half- and full-width brackets both work. On by default; turn it off with *Commands inside sentences* in the settings.
 
