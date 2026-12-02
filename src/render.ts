@@ -21,13 +21,11 @@ export interface RenderHost {
 
 /** Calls `onVisible` once when the element scrolls into view (lazy loading). */
 function whenVisible(el: HTMLElement, onVisible: () => void): () => void {
-	// Use the element's own window so this also works in pop-out windows.
-	const win = (el.ownerDocument.defaultView ?? window) as Window & typeof globalThis;
-	if (typeof win.IntersectionObserver === "undefined") {
+	if (typeof IntersectionObserver === "undefined") {
 		onVisible();
 		return () => {};
 	}
-	const io = new win.IntersectionObserver(
+	const io = new IntersectionObserver(
 		(entries) => {
 			if (entries.some((e) => e.isIntersecting)) {
 				io.disconnect();
@@ -61,16 +59,19 @@ export function renderMap(parent: HTMLElement, d: MapDirective, host: RenderHost
 
 	if (embedUrl) {
 		const box = root.createDiv({ cls: "ttm-map" });
-		box.style.height = `${size.heightPx}px`;
-		box.style.width = size.width;
-		box.style.minWidth = `${MIN_PX}px`;
+		// Size comes from the note, so it is passed as CSS variables (see styles.css).
+		box.setCssProps({
+			"--ttm-map-height": `${size.heightPx}px`,
+			"--ttm-map-width": size.width,
+			"--ttm-map-min-width": `${MIN_PX}px`,
+		});
 
 		if (s.coordsEnabled) {
 			let teardown: (() => void) | null = null;
 			cleanups.push(whenVisible(box, () => (teardown = renderLeaflet(box, d.place, host))));
 			cleanups.push(() => teardown?.());
 		} else {
-			const iframe = box.createEl("iframe", {
+			box.createEl("iframe", {
 				cls: "ttm-iframe",
 				attr: {
 					src: embedUrl,
@@ -82,8 +83,6 @@ export function renderMap(parent: HTMLElement, d: MapDirective, host: RenderHost
 					title: t(host.linkLang(), "link.text", { place: d.place }),
 				},
 			});
-			iframe.style.height = "100%";
-			iframe.style.width = "100%";
 		}
 	}
 

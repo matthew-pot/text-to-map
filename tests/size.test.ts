@@ -4,11 +4,11 @@ import { parseSize, resolveSize } from "../src/size";
 
 const r = (s: string | null) => resolveSize(parseSize(s), 300);
 
-test("default", () => {
+void test("default", () => {
 	assert.deepEqual(r(null), { heightPx: 300, width: "100%", unrecognized: false });
 });
 
-test("Japanese presets, all four forms", () => {
+void test("Japanese presets, all four forms", () => {
 	for (const w of ["大きい", "大", "大きく", "大きめ", "大きめに"]) assert.equal(r(w).heightPx, 500, w);
 	for (const w of ["小さい", "小", "小さく", "小さめ"]) assert.equal(r(w).heightPx, 200, w);
 	assert.equal(r("特大").heightPx, 800);
@@ -16,7 +16,7 @@ test("Japanese presets, all four forms", () => {
 	assert.equal(r("中").heightPx, 300);
 });
 
-test("English presets", () => {
+void test("English presets", () => {
 	assert.equal(r("large").heightPx, 500);
 	assert.equal(r("LARGE").heightPx, 500);
 	assert.equal(r("extra large").heightPx, 800);
@@ -24,7 +24,7 @@ test("English presets", () => {
 	assert.equal(r("medium").unrecognized, false);
 });
 
-test("numeric height / width", () => {
+void test("numeric height / width", () => {
 	assert.equal(r("高さ400").heightPx, 400);
 	assert.equal(r("400px").heightPx, 400);
 	assert.equal(r("４００ｐｘ").heightPx, 400, "full-width");
@@ -37,24 +37,24 @@ test("numeric height / width", () => {
 	assert.equal(r("half width").width, "50%");
 });
 
-test("minimum 200px", () => {
+void test("minimum 200px", () => {
 	assert.equal(r("高さ100").heightPx, 200);
 	assert.equal(r("width 50px").width, "200px");
 });
 
-test("unrecognized", () => {
+void test("unrecognized", () => {
 	assert.deepEqual(r("ぐにゃぐにゃ"), { heightPx: 300, width: "100%", unrecognized: true });
 	const partial = r("large foo");
 	assert.equal(partial.heightPx, 500);
 	assert.equal(partial.unrecognized, true);
 });
 
-test("medium follows the configured default height", () => {
+void test("medium follows the configured default height", () => {
 	assert.equal(resolveSize(parseSize("中"), 450).heightPx, 450);
 	assert.equal(resolveSize(parseSize("medium"), 450).heightPx, 450);
 	assert.equal(resolveSize(parseSize("large"), 450).heightPx, 500);
 });
 
-test("half-width with a hyphen", () => {
+void test("half-width with a hyphen", () => {
 	assert.deepEqual(r("half-width"), { heightPx: 300, width: "50%", unrecognized: false });
 });

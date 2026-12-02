@@ -37,8 +37,7 @@ export function renderLeaflet(box: HTMLElement, place: string, host: RenderHost)
 			L.tileLayer(s.tileUrl, { attribution: s.tileAttribution, maxZoom: 18 }).addTo(map);
 			// Leaflet treats string content as HTML. The place name comes from the
 			// note, so pass it as a text-only element to rule out script injection.
-			const label = box.ownerDocument.createElement("span");
-			label.textContent = place;
+			const label = createSpan({ text: place });
 			L.circleMarker([coord.lat, coord.lon], { radius: 8, weight: 2 })
 				.bindTooltip(label)
 				.addTo(map);
@@ -48,8 +47,7 @@ export function renderLeaflet(box: HTMLElement, place: string, host: RenderHost)
 				a.rel = "noopener noreferrer";
 			});
 			// Live Preview widgets may be attached before they have a size.
-			const win = (box.ownerDocument.defaultView ?? window) as Window & typeof globalThis;
-			ro = new win.ResizeObserver(() => map?.invalidateSize());
+			ro = new ResizeObserver(() => map?.invalidateSize());
 			ro.observe(box);
 		})
 		.catch((e: unknown) => {

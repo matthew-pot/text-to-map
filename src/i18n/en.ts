@@ -53,6 +53,7 @@ const en = {
 	"settings.cache.name": "Geocoding cache",
 	"settings.cache.desc": "{count} place names cached.",
 	"settings.cache.clear": "Clear",
+	"settings.privacy.name": "Network use",
 	"settings.privacy": "Each time a map is drawn, the place name text is sent to the selected map service (and, with coordinate rendering, to the geocoder and tile server).",
 
 	"option.auto": "Auto",

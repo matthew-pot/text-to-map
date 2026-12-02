@@ -3,14 +3,14 @@ import assert from "node:assert/strict";
 import { parseLine, parseCodeBlock, findDirectives, splitPlaceAndSize } from "../src/parser";
 import { buildEmbedUrl, buildLinkUrl, getService } from "../src/services";
 
-test("basic triggers", () => {
+void test("basic triggers", () => {
 	assert.deepEqual(parseLine("@map 東京駅"), { trigger: "map", service: "auto", place: "東京駅", sizeText: null });
 	assert.equal(parseLine("@kmap 서울역")?.service, "kakao");
 	assert.equal(parseLine("@bmap 北京市天安门")?.service, "baidu");
 	assert.equal(parseLine("@2gis Москва")?.service, "2gis");
 });
 
-test("aliases and case-insensitivity", () => {
+void test("aliases and case-insensitivity", () => {
 	assert.equal(parseLine("@ЯКарты Москва")?.service, "yandex");
 	assert.equal(parseLine("@якарты Москва")?.service, "yandex");
 	assert.equal(parseLine("@yxmap Москва")?.service, "yandex");
@@ -22,7 +22,7 @@ test("aliases and case-insensitivity", () => {
 	assert.equal(parseLine("@GMAP Eiffel Tower")?.service, "google");
 });
 
-test("not directives", () => {
+void test("not directives", () => {
 	assert.equal(parseLine(" @map 東京駅"), null, "indented");
 	assert.equal(parseLine("\\@map 東京駅"), null, "escaped");
 	assert.equal(parseLine("mail me at a@map.com"), null, "mid-line");
@@ -31,29 +31,29 @@ test("not directives", () => {
 	assert.equal(parseLine("- @map 東京駅"), null, "list item");
 });
 
-test("empty place", () => {
+void test("empty place", () => {
 	assert.equal(parseLine("@map")?.place, "");
 	assert.equal(parseLine("@map   ")?.place, "");
 });
 
-test("size separator and escaped pipe", () => {
+void test("size separator and escaped pipe", () => {
 	assert.deepEqual(splitPlaceAndSize("東京駅 | 大きく"), { place: "東京駅", sizeText: "大きく" });
 	assert.deepEqual(splitPlaceAndSize("A\\|B | large"), { place: "A|B", sizeText: "large" });
 	assert.deepEqual(splitPlaceAndSize("大池公園"), { place: "大池公園", sizeText: null });
 });
 
-test("code block", () => {
+void test("code block", () => {
 	assert.deepEqual(parseCodeBlock("map", "東京駅\n大きく\n"), { trigger: "map", service: "auto", place: "東京駅", sizeText: "大きく" });
 	assert.deepEqual(parseCodeBlock("gmap", "Eiffel Tower | large"), { trigger: "gmap", service: "google", place: "Eiffel Tower", sizeText: "large" });
 	assert.equal(parseCodeBlock("gmap", "Paris\n")?.sizeText, null);
 });
 
-test("findDirectives skips front matter and code fences", () => {
+void test("findDirectives skips front matter and code fences", () => {
 	const doc = ["---", "title: @map x", "---", "@map A", "```", "@map B", "```", "~~~~md", "@map C", "~~~", "~~~~", "@gmap D"];
 	assert.deepEqual(findDirectives(doc).map((x) => [x.line, x.directive.place]), [[3, "A"], [11, "D"]]);
 });
 
-test("URL building encodes the place", () => {
+void test("URL building encodes the place", () => {
 	assert.equal(
 		buildLinkUrl(getService("kakao"), "서울역", "x"),
 		"https://map.kakao.com/link/search/%EC%84%9C%EC%9A%B8%EC%97%AD",
@@ -66,7 +66,7 @@ test("URL building encodes the place", () => {
 	assert.match(buildEmbedUrl(getService("baidu"), "天安门", "text-to-map")!, /src=text-to-map$/);
 });
 
-test("findDirectives agrees with reading mode on non-paragraph contexts", () => {
+void test("findDirectives agrees with reading mode on non-paragraph contexts", () => {
 	const places = (doc: string[]) => findDirectives(doc).map((x) => x.directive.place);
 	assert.deepEqual(places(["- item", "@map lazy", "", "@map ok"]), ["ok"], "lazy list continuation");
 	assert.deepEqual(places(["> quote", "@map lazy", "", "@map ok"]), ["ok"], "lazy quote continuation");
@@ -79,7 +79,7 @@ test("findDirectives agrees with reading mode on non-paragraph contexts", () => 
 	assert.deepEqual(places([]), []);
 });
 
-test("@map never resolves to Yandex", async () => {
+void test("@map never resolves to Yandex", async () => {
 	const { triggerTable } = await import("../src/services");
 	const yandexTriggers = [...triggerTable()].filter(([, id]) => id === "yandex").map(([k]) => k);
 	assert.deepEqual(yandexTriggers.sort(), ["yamap", "yxmap", "якарты"]);

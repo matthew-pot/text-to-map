@@ -54,6 +54,7 @@ const ja: Strings = {
 	"settings.cache.name": "座標のキャッシュ",
 	"settings.cache.desc": "{count}件の地名を保存しています。",
 	"settings.cache.clear": "消去",
+	"settings.privacy.name": "通信について",
 	"settings.privacy": "地図を描画するたびに、地名のテキストが選んだ地図サービスに送られます（座標描画オプションでは、ジオコーダーとタイルサーバーにも送られます）。",
 
 	"option.auto": "自動",

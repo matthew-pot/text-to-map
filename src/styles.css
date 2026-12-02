@@ -1,0 +1,46 @@
+/* Text to Map */
+.ttm-container {
+	margin: 0.5em 0;
+}
+.ttm-map {
+	height: var(--ttm-map-height, 300px);
+	width: var(--ttm-map-width, 100%);
+	min-width: var(--ttm-map-min-width, 200px);
+	max-width: 100%;
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--radius-s, 4px);
+	overflow: hidden;
+	background: var(--background-secondary);
+	/* Own stacking context: Leaflet's z-indexes (up to 1000) must not
+	   paint over Obsidian's menus, popovers and modals. */
+	isolation: isolate;
+}
+.ttm-iframe {
+	display: block;
+	width: 100%;
+	height: 100%;
+	border: 0;
+}
+.ttm-link-row {
+	margin-top: 0.25em;
+	font-size: var(--font-ui-small);
+}
+.ttm-note,
+.ttm-error,
+.ttm-leaflet-message {
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+}
+.ttm-leaflet-message {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	padding: 1em;
+	text-align: center;
+}
+.ttm-live {
+	cursor: text;
+}
+.ttm-text > p:first-child {
+	margin-top: 0;
+}

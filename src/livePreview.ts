@@ -5,15 +5,12 @@
  * Block decorations must come from a StateField, not a ViewPlugin.
  */
 
-import { EditorState, Extension, RangeSetBuilder, StateEffect, StateField, Text, Transaction } from "@codemirror/state";
+import { EditorState, Extension, RangeSetBuilder, StateField, Text, Transaction } from "@codemirror/state";
 import { Decoration, DecorationSet, EditorView, WidgetType } from "@codemirror/view";
 import { editorLivePreviewField } from "obsidian";
 import { findDirectives, LocatedDirective, MapDirective } from "./parser";
 import { renderMap, RenderHost } from "./render";
 import { parseSize, resolveSize } from "./size";
-
-/** Dispatch to force a rebuild (e.g. after settings changed). */
-export const refreshEffect = StateEffect.define<null>();
 
 const cleanupFor = new WeakMap<HTMLElement, () => void>();
 
@@ -50,9 +47,7 @@ class MapWidget extends WidgetType {
 	}
 
 	toDOM(view: EditorView): HTMLElement {
-		// Create in the editor's own document (pop-out windows have their own).
-		const dom = view.dom.ownerDocument.createElement("div");
-		dom.className = "ttm-block ttm-live";
+		const dom = createDiv({ cls: "ttm-block ttm-live" });
 		cleanupFor.set(dom, renderMap(dom, this.d, this.host));
 		// Clicking outside the iframe/link moves the cursor onto the line to edit it.
 		dom.addEventListener("mousedown", (ev) => {
@@ -105,7 +100,6 @@ export function livePreviewExtension(host: RenderHost, generation: () => number)
 	const needsRebuild = (tr: Transaction) =>
 		tr.docChanged ||
 		tr.selection !== undefined ||
-		tr.effects.some((e) => e.is(refreshEffect)) ||
 		tr.startState.field(editorLivePreviewField, false) !== tr.state.field(editorLivePreviewField, false);
 
 	return StateField.define<DecorationSet>({

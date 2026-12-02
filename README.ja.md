@@ -6,6 +6,8 @@
 
 ## インストール
 
+Obsidian 1.13.0 以降が必要です。
+
 [Releases](https://github.com/matthew-pot/text-to-map/releases) から `main.js`・`manifest.json`・`styles.css` をダウンロードし、Vault の `.obsidian/plugins/text-to-map/` に置いて、Obsidianの設定「コミュニティプラグイン」で有効にしてください。
 
 ## 使い方
@@ -62,6 +64,7 @@
 npm install
 npm run dev     # 監視ビルド（main.js / styles.css を出力）
 npm run build   # 型チェック＋本番ビルド
+npm run lint    # Obsidian公式のESLint規則で検査
 npm test        # 記法・大きさ解釈の単体テスト
 npm run sync-vault # ビルド結果を test-vault/ にコピー
 ```
@@ -88,7 +91,13 @@ npm run sync-vault # ビルド結果を test-vault/ にコピー
 - 大きさの語彙表：日本語・英語・中国語のみ（`src/sizeVocab.ts`）。
 - 未検証事項は `docs/検証メモ.md` を参照してください。
 
-不具合は [Issues](https://github.com/matthew-pot/text-to-map/issues) へお知らせください。
+不具合は [Issues](https://github.com/matthew-pot/text-to-map/issues) へお知らせください。翻訳やコードの変更については [CONTRIBUTING.md](CONTRIBUTING.md)（英語）を参照してください。
+
+リリースのファイルはGitHub Actionsでビルドし、来歴証明（attestation）を付けています。ダウンロードした `main.js` は次のコマンドで確認できます。
+
+```sh
+gh attestation verify main.js --repo matthew-pot/text-to-map
+```
 
 ## ライセンス
 

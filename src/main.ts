@@ -1,8 +1,8 @@
-import * as obsidian from "obsidian";
-import { debounce, Editor, MarkdownView, Notice, Plugin } from "obsidian";
+import type { Extension } from "@codemirror/state";
+import { debounce, Editor, getLanguage, MarkdownRenderChild, MarkdownView, Notice, Plugin } from "obsidian";
 import { GeocodeService } from "./geocode";
 import { Lang, normalizeLang, t } from "./i18n";
-import { livePreviewExtension, refreshEffect } from "./livePreview";
+import { livePreviewExtension } from "./livePreview";
 import { MapDirective, parseCodeBlock } from "./parser";
 import { makeReadingModeProcessor } from "./readingMode";
 import { renderMap, RenderHost } from "./render";
@@ -16,6 +16,11 @@ export default class TextToMapPlugin extends Plugin implements RenderHost {
 	private data: PluginData = { settings: this.settings, geocodeCache: {} };
 	/** Bumped on settings change so Live Preview widgets re-render. */
 	private generation = 0;
+	/**
+	 * Registered once; its contents are swapped on settings change and
+	 * applied with workspace.updateOptions() (Obsidian's documented pattern).
+	 */
+	private editorExtensions: Extension[] = [];
 
 	async onload() {
 		await this.loadPluginData();
@@ -32,7 +37,8 @@ export default class TextToMapPlugin extends Plugin implements RenderHost {
 		this.registerMarkdownPostProcessor(makeReadingModeProcessor(this.app, this));
 
 		// Live Preview
-		this.registerEditorExtension(livePreviewExtension(this, () => this.generation));
+		this.editorExtensions.push(livePreviewExtension(this, () => this.generation));
+		this.registerEditorExtension(this.editorExtensions);
 
 		// Code block form: ```map / ```gmap / ...
 		for (const name of this.codeBlockNames()) {
@@ -40,7 +46,7 @@ export default class TextToMapPlugin extends Plugin implements RenderHost {
 				this.registerMarkdownCodeBlockProcessor(name, (source, el, ctx) => {
 					const d = parseCodeBlock(name, source);
 					if (!d) return;
-					const child = new obsidian.MarkdownRenderChild(el);
+					const child = new MarkdownRenderChild(el);
 					const cleanup = renderMap(el, d, this);
 					child.register(cleanup);
 					ctx.addChild(child);
@@ -89,11 +95,9 @@ export default class TextToMapPlugin extends Plugin implements RenderHost {
 
 	// ---- RenderHost ----
 
-	/** Obsidian's UI language. getLanguage() exists since 1.8.7; older builds keep it in localStorage. */
+	/** Obsidian's UI language. */
 	uiLang(): Lang {
-		const fn = (obsidian as { getLanguage?: () => string }).getLanguage;
-		const code = typeof fn === "function" ? fn() : window.localStorage.getItem("language");
-		return normalizeLang(code);
+		return normalizeLang(getLanguage());
 	}
 
 	linkLang(): Lang {
@@ -155,13 +159,13 @@ export default class TextToMapPlugin extends Plugin implements RenderHost {
 	/** Re-render Live Preview widgets and reading views after a settings change. */
 	private refreshViews() {
 		this.generation++;
+		// A new StateField instance is created from scratch in every editor,
+		// so all Live Preview widgets are rebuilt with the new settings.
+		this.editorExtensions.length = 0;
+		this.editorExtensions.push(livePreviewExtension(this, () => this.generation));
+		this.app.workspace.updateOptions();
 		this.app.workspace.iterateAllLeaves((leaf) => {
-			const view = leaf.view;
-			if (!(view instanceof MarkdownView)) return;
-			// eslint-disable-next-line @typescript-eslint/no-explicit-any
-			const cm = (view.editor as any).cm as import("@codemirror/view").EditorView | undefined;
-			cm?.dispatch({ effects: refreshEffect.of(null) });
-			view.previewMode?.rerender(true);
+			if (leaf.view instanceof MarkdownView) leaf.view.previewMode?.rerender(true);
 		});
 	}
 }

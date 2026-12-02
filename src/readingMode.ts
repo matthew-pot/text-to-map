@@ -36,7 +36,11 @@ class MapBlockChild extends MarkdownRenderChild {
 		super(containerEl);
 	}
 
-	async onload() {
+	onload(): void {
+		void this.renderPieces();
+	}
+
+	private async renderPieces(): Promise<void> {
 		for (const piece of this.pieces) {
 			if (this.unloaded) return;
 			if (piece.kind === "map") {
@@ -98,7 +102,7 @@ function piecesFromDom(p: HTMLElement): Piece[] | null {
 		if (text.trim() === "") continue;
 		const last = pieces[pieces.length - 1];
 		if (last?.kind === "nodes") {
-			last.nodes.push(p.ownerDocument.createElement("br"), ...nodes);
+			last.nodes.push(createEl("br"), ...nodes);
 		} else {
 			pieces.push({ kind: "nodes", nodes: [...nodes] });
 		}
@@ -122,8 +126,7 @@ export function makeReadingModeProcessor(app: App, host: RenderHost) {
 			: piecesFromDom(p);
 		if (!pieces) return;
 
-		const container = p.ownerDocument.createElement("div");
-		container.className = "ttm-block";
+		const container = createDiv({ cls: "ttm-block" });
 		p.replaceWith(container);
 		ctx.addChild(new MapBlockChild(container, app, host, pieces, ctx.sourcePath));
 	};

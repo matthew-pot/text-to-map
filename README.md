@@ -13,6 +13,8 @@ An [Obsidian](https://obsidian.md) plugin that takes a place name, address or la
 
 ## Installation
 
+Requires Obsidian 1.13.0 or later.
+
 Download `main.js`, `manifest.json` and `styles.css` from [Releases](https://github.com/matthew-pot/text-to-map/releases), put them in `.obsidian/plugins/text-to-map/` inside your vault, and enable **Text to Map** under *Settings → Community plugins*.
 
 ## Usage
@@ -101,6 +103,7 @@ The interface is available in English and Japanese; other languages fall back to
 npm install
 npm run dev        # watch build (writes main.js / styles.css)
 npm run build      # type check + production build
+npm run lint       # Obsidian's official ESLint rules
 npm test           # unit tests for the notation and size parsing
 npm run sync-vault # copy the build into test-vault/
 ```
@@ -127,7 +130,13 @@ Version 0.1.0 is the first release and has had limited testing inside Obsidian. 
 - Size vocabulary: English, Japanese and Chinese only (`src/sizeVocab.ts`).
 - Open verification items are tracked in `docs/検証メモ.md` (Japanese).
 
-Please report problems in [Issues](https://github.com/matthew-pot/text-to-map/issues).
+Please report problems in [Issues](https://github.com/matthew-pot/text-to-map/issues). See [CONTRIBUTING.md](CONTRIBUTING.md) for translations and code changes.
+
+Release files are built by GitHub Actions and carry a build-provenance attestation. To check a downloaded `main.js`:
+
+```sh
+gh attestation verify main.js --repo matthew-pot/text-to-map
+```
 
 ## License
 

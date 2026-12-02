@@ -1,15 +1,16 @@
 {
   "name": "text-to-map",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Obsidian plugin: turn place names in notes into embedded maps and map-service links.",
   "main": "main.js",
   "private": true,
   "scripts": {
     "dev": "node esbuild.config.mjs",
-    "build": "tsc -noEmit -skipLibCheck && node esbuild.config.mjs production",
+    "build": "tsc --noEmit --skipLibCheck && node esbuild.config.mjs production",
     "test": "node scripts/run-tests.mjs",
     "sync-vault": "mkdir -p test-vault/.obsidian/plugins/text-to-map && cp main.js manifest.json styles.css test-vault/.obsidian/plugins/text-to-map/",
-    "package": "npm run build && mkdir -p dist && rm -f dist/text-to-map-$npm_package_version.zip && zip -j dist/text-to-map-$npm_package_version.zip main.js manifest.json styles.css"
+    "package": "npm run build && mkdir -p dist && rm -f dist/text-to-map-$npm_package_version.zip && zip -j dist/text-to-map-$npm_package_version.zip main.js manifest.json styles.css",
+    "lint": "eslint ."
   },
   "license": "MIT",
   "devDependencies": {
@@ -19,10 +20,19 @@
     "@types/leaflet": "^1.9.23",
     "@types/node": "^26.6.11",
     "esbuild": "^0.28.2",
+    "eslint": "^9.39.5",
+    "eslint-plugin-obsidianmd": "^0.6.0",
     "obsidian": "^1.14.4",
-    "typescript": "^7.0.2"
+    "typescript": "5.9.3",
+    "typescript-eslint": "^8.74.0"
   },
   "dependencies": {
     "leaflet": "^1.9.4"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "overrides": {
+    "eslint-plugin-n": "^17.24.0"
   }
 }
