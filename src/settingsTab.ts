@@ -6,6 +6,17 @@
 import { App, PluginSettingTab, SettingDefinitionItem } from "obsidian";
 import { I18nKey, LANG_NAMES, SUPPORTED_LANGS, t } from "./i18n";
 import type TextToMapPlugin from "./main";
+import { SERVICES } from "./services";
+import {
+	defaultTriggers,
+	effectiveTriggers,
+	formatTriggerList,
+	parseTriggerList,
+	TRIGGER_TARGETS,
+	TriggerListError,
+	TriggerTarget,
+	withTriggers,
+} from "./triggers";
 import {
 	DEFAULT_SERVICES,
 	DEFAULT_SETTINGS,
@@ -17,6 +28,9 @@ import {
 /** Virtual key: picks tileUrl + tileAttribution together. Not stored. */
 const TILE_PRESET_KEY = "tilePreset";
 type TilePreset = keyof typeof TILE_PRESETS | "custom";
+
+/** Control keys for trigger lists: `trigger:<target>`. Not stored under these names. */
+const TRIGGER_PREFIX = "trigger:";
 
 /** Keys whose change shows/hides other settings. */
 const STRUCTURAL_KEYS = new Set<string>(["coordsEnabled", "geocoder", TILE_PRESET_KEY]);
@@ -36,13 +50,47 @@ export class TextToMapSettingTab extends PluginSettingTab {
 		return "custom";
 	}
 
+	private targetOf(key: string): TriggerTarget | null {
+		if (!key.startsWith(TRIGGER_PREFIX)) return null;
+		const target = key.slice(TRIGGER_PREFIX.length) as TriggerTarget;
+		return TRIGGER_TARGETS.includes(target) ? target : null;
+	}
+
+	private targetName(target: TriggerTarget): string {
+		const lang = this.plugin.uiLang();
+		return target === "auto" ? t(lang, "settings.trigger.auto.name") : t(lang, `service.${target}`);
+	}
+
+	private triggerError(e: TriggerListError): string {
+		const lang = this.plugin.uiLang();
+		switch (e.kind) {
+			case "empty":
+				return t(lang, "error.trigger.empty");
+			case "invalid":
+				return t(lang, "error.trigger.invalid", { name: e.name });
+			case "duplicate":
+				return t(lang, "error.trigger.duplicate", { name: e.name, service: this.targetName(e.other) });
+		}
+	}
+
 	getControlValue(key: string): unknown {
 		if (key === TILE_PRESET_KEY) return this.tilePreset();
+		const target = this.targetOf(key);
+		if (target) return formatTriggerList(effectiveTriggers(target, this.plugin.settings.triggers));
 		return this.plugin.settings[key as keyof TextToMapSettings];
 	}
 
 	async setControlValue(key: string, value: unknown): Promise<void> {
 		const s = this.plugin.settings;
+		const target = this.targetOf(key);
+		if (target) {
+			const parsed = parseTriggerList(String(value), target, s.triggers);
+			// Invalid input is shown by `validate` and never stored.
+			if ("error" in parsed) return;
+			s.triggers = withTriggers(s.triggers, target, parsed.names);
+			await this.plugin.saveSettings();
+			return;
+		}
 		switch (key) {
 			case TILE_PRESET_KEY:
 				if (value === "osm" || value === "gsi") {
@@ -125,6 +173,44 @@ export class TextToMapSettingTab extends PluginSettingTab {
 						name: tr("settings.baiduSrc.name"),
 						desc: tr("settings.baiduSrc.desc"),
 						control: { type: "text", key: "baiduSrc", placeholder: DEFAULT_SETTINGS.baiduSrc },
+					},
+				],
+			},
+			{
+				type: "group",
+				heading: tr("settings.heading.triggers"),
+				items: [
+					{ name: tr("settings.triggers.about.name"), desc: tr("settings.triggers.about.desc") },
+					...TRIGGER_TARGETS.map((target) => {
+						const service = SERVICES.find((x) => x.id === target);
+						const kind = !service || service.embedUrl ? "settings.trigger.kind.map" : "settings.trigger.kind.link";
+						const defaults = formatTriggerList(defaultTriggers(target));
+						return {
+							name: this.targetName(target),
+							desc: tr("settings.trigger.desc", { kind: tr(kind), value: defaults }),
+							aliases: defaultTriggers(target),
+							control: {
+								type: "text" as const,
+								key: `${TRIGGER_PREFIX}${target}`,
+								placeholder: defaults,
+								validate: (v: string) => {
+									const parsed = parseTriggerList(v, target, this.plugin.settings.triggers);
+									return "error" in parsed ? this.triggerError(parsed.error) : undefined;
+								},
+							},
+						};
+					}),
+					{
+						name: tr("settings.triggers.reset.name"),
+						desc: tr("settings.triggers.reset.desc"),
+						render: (setting) => {
+							setting.addButton((b) =>
+								b.setButtonText(tr("settings.triggers.reset.button")).onClick(() => {
+									p.settings.triggers = {};
+									void p.saveSettings().then(() => this.update());
+								}),
+							);
+						},
 					},
 				],
 			},

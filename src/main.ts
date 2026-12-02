@@ -2,13 +2,14 @@ import type { Extension } from "@codemirror/state";
 import { debounce, Editor, getLanguage, MarkdownRenderChild, MarkdownView, Notice, Plugin } from "obsidian";
 import { GeocodeService } from "./geocode";
 import { Lang, normalizeLang, t } from "./i18n";
-import { livePreviewExtension } from "./livePreview";
-import { MapDirective, parseCodeBlock } from "./parser";
+import { livePreviewExtension, resetScanCache } from "./livePreview";
+import { configureTriggers, MapDirective, parseCodeBlock } from "./parser";
 import { makeReadingModeProcessor } from "./readingMode";
 import { renderMap, RenderHost } from "./render";
-import { GENERIC_TRIGGER, getService, MapService, SERVICES, ServiceId } from "./services";
+import { getService, MapService, ServiceId } from "./services";
 import { DEFAULT_SERVICES, DEFAULT_SETTINGS, PluginData, TextToMapSettings } from "./settings";
 import { TextToMapSettingTab } from "./settingsTab";
+import { effectiveTriggers, sanitizeOverrides, TRIGGER_TARGETS } from "./triggers";
 
 export default class TextToMapPlugin extends Plugin implements RenderHost {
 	settings: TextToMapSettings = { ...DEFAULT_SETTINGS };
@@ -21,6 +22,8 @@ export default class TextToMapPlugin extends Plugin implements RenderHost {
 	 * applied with workspace.updateOptions() (Obsidian's documented pattern).
 	 */
 	private editorExtensions: Extension[] = [];
+	/** Code block languages registered so far (cannot be unregistered until reload). */
+	private codeBlocks = new Set<string>();
 
 	async onload() {
 		await this.loadPluginData();
@@ -41,34 +44,22 @@ export default class TextToMapPlugin extends Plugin implements RenderHost {
 		this.registerEditorExtension(this.editorExtensions);
 
 		// Code block form: ```map / ```gmap / ...
-		for (const name of this.codeBlockNames()) {
-			try {
-				this.registerMarkdownCodeBlockProcessor(name, (source, el, ctx) => {
-					const d = parseCodeBlock(name, source);
-					if (!d) return;
-					const child = new MarkdownRenderChild(el);
-					const cleanup = renderMap(el, d, this);
-					child.register(cleanup);
-					ctx.addChild(child);
-				});
-			} catch (e) {
-				console.warn(`[text-to-map] could not register code block "${name}"`, e);
-			}
-		}
+		this.registerCodeBlocks();
 
 		const lang = this.uiLang();
 		this.addCommand({
 			id: "insert-map",
 			name: t(lang, "command.insertMap"),
 			editorCallback: (editor: Editor) => {
+				const insert = `@${this.genericTrigger()} `;
 				const cur = editor.getCursor();
 				const line = editor.getLine(cur.line);
 				if (line.trim() === "") {
-					editor.setLine(cur.line, "@map ");
-					editor.setCursor({ line: cur.line, ch: 5 });
+					editor.setLine(cur.line, insert);
+					editor.setCursor({ line: cur.line, ch: insert.length });
 				} else {
-					editor.replaceRange("\n@map ", { line: cur.line, ch: line.length });
-					editor.setCursor({ line: cur.line + 1, ch: 5 });
+					editor.replaceRange(`\n${insert}`, { line: cur.line, ch: line.length });
+					editor.setCursor({ line: cur.line + 1, ch: insert.length });
 				}
 			},
 		});
@@ -78,7 +69,7 @@ export default class TextToMapPlugin extends Plugin implements RenderHost {
 			editorCallback: (editor: Editor) => {
 				const cur = editor.getCursor();
 				const prefix = editor.getLine(cur.line).trim() === "" ? "" : "\n";
-				editor.replaceSelection(`${prefix}\`\`\`map\n\n\`\`\`\n`);
+				editor.replaceSelection(`${prefix}\`\`\`${this.genericTrigger()}\n\n\`\`\`\n`);
 				const line = cur.line + (prefix ? 2 : 1);
 				editor.setCursor({ line, ch: 0 });
 			},
@@ -119,15 +110,40 @@ export default class TextToMapPlugin extends Plugin implements RenderHost {
 
 	// ---- settings / data ----
 
-	private codeBlockNames(): string[] {
-		const names = new Set<string>([GENERIC_TRIGGER]);
-		for (const s of SERVICES) {
-			for (const n of [s.trigger, ...s.aliases]) {
-				names.add(n);
-				names.add(n.toLowerCase());
+	/** First name of the generic trigger (`map` unless the user renamed it). */
+	private genericTrigger(): string {
+		return effectiveTriggers("auto", this.settings.triggers)[0];
+	}
+
+	/**
+	 * Registers a code block processor for every current trigger name not yet
+	 * registered. A name the user later removes stays registered until reload,
+	 * so the handler re-checks it and falls back to a plain code block.
+	 */
+	private registerCodeBlocks() {
+		for (const target of TRIGGER_TARGETS) {
+			for (const trigger of effectiveTriggers(target, this.settings.triggers)) {
+				for (const name of new Set([trigger, trigger.toLowerCase()])) {
+					if (this.codeBlocks.has(name)) continue;
+					this.codeBlocks.add(name);
+					try {
+						this.registerMarkdownCodeBlockProcessor(name, (source, el, ctx) => {
+							const d = parseCodeBlock(name, source);
+							if (!d) {
+								el.createEl("pre").createEl("code", { text: source });
+								return;
+							}
+							const child = new MarkdownRenderChild(el);
+							child.register(renderMap(el, d, this));
+							ctx.addChild(child);
+						});
+					} catch (e) {
+						// e.g. another plugin already owns this code block language
+						console.warn(`[text-to-map] could not register code block "${name}"`, e);
+					}
+				}
 			}
 		}
-		return [...names];
 	}
 
 	private async loadPluginData() {
@@ -137,6 +153,8 @@ export default class TextToMapPlugin extends Plugin implements RenderHost {
 		if (!DEFAULT_SERVICES.includes(this.settings.defaultService)) {
 			this.settings.defaultService = DEFAULT_SETTINGS.defaultService;
 		}
+		this.settings.triggers = sanitizeOverrides(this.settings.triggers);
+		configureTriggers(this.settings.triggers);
 		this.data = { settings: this.settings, geocodeCache: raw.geocodeCache ?? {} };
 	}
 
@@ -147,6 +165,9 @@ export default class TextToMapPlugin extends Plugin implements RenderHost {
 
 	async saveSettings() {
 		await this.persist();
+		// Trigger names take effect at once; rendering follows (debounced).
+		configureTriggers(this.settings.triggers);
+		this.registerCodeBlocks();
 		this.refreshViewsSoon();
 	}
 
@@ -159,6 +180,7 @@ export default class TextToMapPlugin extends Plugin implements RenderHost {
 	/** Re-render Live Preview widgets and reading views after a settings change. */
 	private refreshViews() {
 		this.generation++;
+		resetScanCache();
 		// A new StateField instance is created from scratch in every editor,
 		// so all Live Preview widgets are rebuilt with the new settings.
 		this.editorExtensions.length = 0;

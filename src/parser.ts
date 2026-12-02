@@ -3,7 +3,8 @@
  * Pure functions only: no Obsidian imports, so this can be unit tested.
  */
 
-import { ServiceId, triggerTable } from "./services";
+import { ServiceId } from "./services";
+import { buildTriggerTable, TriggerOverrides, TriggerTarget } from "./triggers";
 
 export interface MapDirective {
 	/** Trigger as written (original case), without `@`. */
@@ -16,7 +17,12 @@ export interface MapDirective {
 	sizeText: string | null;
 }
 
-const TABLE = triggerTable();
+let table: Map<string, TriggerTarget> = buildTriggerTable({});
+
+/** Applies the user's trigger names. Call again whenever they change. */
+export function configureTriggers(overrides: TriggerOverrides): void {
+	table = buildTriggerTable(overrides);
+}
 
 /**
  * Line pattern: `@` at column 0, a trigger made of letters/digits
@@ -50,7 +56,7 @@ function unescapePipe(s: string): string {
 
 /** Resolves a trigger name (case-insensitive). */
 export function resolveTrigger(name: string): ServiceId | "auto" | null {
-	return TABLE.get(name.toLowerCase()) ?? null;
+	return table.get(name.toLowerCase()) ?? null;
 }
 
 /**

@@ -18,7 +18,12 @@ const cleanupFor = new WeakMap<HTMLElement, () => void>();
  * Documents are immutable, so the scan result can be reused for every
  * transaction that only moves the cursor.
  */
-const scanCache = new WeakMap<Text, LocatedDirective[]>();
+let scanCache = new WeakMap<Text, LocatedDirective[]>();
+
+/** Must be called when the trigger names change: cached scans used the old names. */
+export function resetScanCache(): void {
+	scanCache = new WeakMap();
+}
 function directivesIn(doc: Text): LocatedDirective[] {
 	let found = scanCache.get(doc);
 	if (!found) {

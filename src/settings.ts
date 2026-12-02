@@ -1,4 +1,5 @@
 import type { Lang } from "./i18n";
+import type { TriggerOverrides } from "./triggers";
 
 export type DefaultService = "auto" | "google" | "baidu";
 export const DEFAULT_SERVICES: readonly DefaultService[] = ["auto", "google", "baidu"];
@@ -10,6 +11,8 @@ export interface TextToMapSettings {
 	linkLang: "auto" | Lang;
 	defaultService: DefaultService;
 	baiduSrc: string;
+	/** Trigger names the user changed, per service. Others use the built-in names. */
+	triggers: TriggerOverrides;
 	// --- optional coordinate route ---
 	coordsEnabled: boolean;
 	geocoder: Geocoder;
@@ -43,6 +46,7 @@ export const DEFAULT_SETTINGS: TextToMapSettings = {
 	linkLang: "auto",
 	defaultService: "auto",
 	baiduSrc: "text-to-map",
+	triggers: {},
 	coordsEnabled: false,
 	geocoder: "nominatim",
 	geocoderUrl: "",

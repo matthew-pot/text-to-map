@@ -23,9 +23,9 @@ export type ServiceId =
 
 export interface MapService {
 	id: ServiceId;
-	/** Canonical trigger, written as `@<trigger>`. Matched case-insensitively. */
+	/** Built-in canonical trigger (`@<trigger>`). Users can replace it in the settings. */
 	trigger: string;
-	/** Alternative triggers. Matched case-insensitively. */
+	/** Built-in alternative triggers. */
 	aliases: string[];
 	/** iframe URL template. `null` means link only. */
 	embedUrl: string | null;
@@ -119,27 +119,13 @@ export const SERVICES: readonly MapService[] = [
 	},
 ];
 
-/** The generic trigger whose service depends on settings / UI language. */
+/** Built-in name of the generic trigger whose service depends on settings / UI language. */
 export const GENERIC_TRIGGER = "map";
 
 export function getService(id: ServiceId): MapService {
 	const s = SERVICES.find((x) => x.id === id);
 	if (!s) throw new Error(`Unknown service: ${id}`);
 	return s;
-}
-
-/**
- * Every trigger name (canonical + aliases + generic), lower-cased,
- * mapped to its service id, or "auto" for the generic `@map`.
- */
-export function triggerTable(): Map<string, ServiceId | "auto"> {
-	const table = new Map<string, ServiceId | "auto">();
-	table.set(GENERIC_TRIGGER, "auto");
-	for (const s of SERVICES) {
-		table.set(s.trigger.toLowerCase(), s.id);
-		for (const a of s.aliases) table.set(a.toLowerCase(), s.id);
-	}
-	return table;
 }
 
 function fill(template: string, place: string, baiduSrc: string): string {

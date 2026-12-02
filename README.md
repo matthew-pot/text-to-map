@@ -72,7 +72,9 @@ Add `|` after the place name and describe the size in plain words. Words from an
 | `@2gis` | 2GIS | Link |
 | `@bingmap` | Bing Maps | Link |
 
-Trigger names are case-insensitive. Embedded maps rely on unofficial URLs that may stop working, so a link is always shown below each map.
+Trigger names are case-insensitive. You can change them under *Settings → Text to Map → Triggers*: give each service one or more names separated by commas (for example `kmap, kakao`). A name can be used by only one service.
+
+Embedded maps rely on unofficial URLs that may stop working, so a link is always shown below each map.
 
 ## Network use
 
@@ -90,6 +92,7 @@ Trigger names are case-insensitive. Embedded maps rely on unofficial URLs that m
 | Show link under maps | On | Also show a link for services that display a map |
 | Link text language | Auto | Language of the "Map of …" link text |
 | Default service for `@map` | Auto | Auto / Google / Baidu |
+| Triggers | See the table above | Names for each service, separated by commas |
 | Baidu source identifier | `text-to-map` | `src` parameter passed to Baidu |
 | Coordinate rendering | Off | Geocode the place name and draw it with Leaflet instead of an embedded page |
 | Geocoder, geocoder URL, contact e-mail | Nominatim | Used only with coordinate rendering |

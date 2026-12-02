@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Trigger names are now listed in the settings and can be changed per service. Separate several names with commas (for example `kmap, kakao`). Invalid or duplicate names are rejected with a message; a reset button restores the built-in names.
+
 ## 0.1.1
 
 Requires Obsidian 1.13.0 or later.

@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { parseLine, parseCodeBlock, findDirectives, splitPlaceAndSize } from "../src/parser";
 import { buildEmbedUrl, buildLinkUrl, getService } from "../src/services";
+import { buildTriggerTable } from "../src/triggers";
 
 void test("basic triggers", () => {
 	assert.deepEqual(parseLine("@map 東京駅"), { trigger: "map", service: "auto", place: "東京駅", sizeText: null });
@@ -79,8 +80,7 @@ void test("findDirectives agrees with reading mode on non-paragraph contexts", (
 	assert.deepEqual(places([]), []);
 });
 
-void test("@map never resolves to Yandex", async () => {
-	const { triggerTable } = await import("../src/services");
-	const yandexTriggers = [...triggerTable()].filter(([, id]) => id === "yandex").map(([k]) => k);
+void test("@map never resolves to Yandex", () => {
+	const yandexTriggers = [...buildTriggerTable({})].filter(([, id]) => id === "yandex").map(([k]) => k);
 	assert.deepEqual(yandexTriggers.sort(), ["yamap", "yxmap", "якарты"]);
 });
