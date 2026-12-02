@@ -1,7 +1,7 @@
 {
   "id": "text-to-map",
   "name": "Text to Map",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "minAppVersion": "1.13.0",
   "description": "Write a place name after @map and see it on a map, or get links to Google, Yandex, Baidu, Kakao, Apple, NAVER and other map services. No API key needed.",
   "author": "Matthew",

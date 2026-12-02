@@ -1,6 +1,6 @@
 {
   "name": "text-to-map",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Obsidian plugin: turn place names in notes into embedded maps and map-service links.",
   "main": "main.js",
   "private": true,

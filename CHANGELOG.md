@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.0
 
 - Trigger names are now listed in the settings and can be changed per service. Separate several names with commas (for example `kmap, kakao`). Invalid or duplicate names are rejected with a message; a reset button restores the built-in names.
 
