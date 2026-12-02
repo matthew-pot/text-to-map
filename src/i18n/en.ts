@@ -1,0 +1,63 @@
+/** English strings. Also the fallback for any missing key in other languages. */
+const en = {
+	"link.text": "Map of {place}",
+	"link.withService": "{text} ({service})",
+	"error.noPlace": "No place name",
+	"error.sizeUnreadable": "Could not read the size specification",
+	"error.geocodeNotFound": "Location not found: {place}",
+	"error.geocodeFailed": "Could not look up coordinates: {error}",
+
+	"service.google": "Google Maps",
+	"service.yandex": "Yandex Maps",
+	"service.baidu": "Baidu Maps",
+	"service.kakao": "Kakao Map",
+	"service.apple": "Apple Maps",
+	"service.naver": "NAVER Map",
+	"service.amap": "Amap",
+	"service.yahoo": "Yahoo! Map",
+	"service.2gis": "2GIS",
+	"service.bing": "Bing Maps",
+
+	"command.insertMap": "Insert map",
+	"command.insertMapBlock": "Insert map code block",
+	"command.clearGeocodeCache": "Clear geocoding cache",
+	"notice.cacheCleared": "Geocoding cache cleared ({count} entries)",
+
+	"settings.heading.display": "Display",
+	"settings.heading.coords": "Coordinate rendering (optional)",
+	"settings.height.name": "Map height",
+	"settings.height.desc": "Default height of embedded maps in pixels (minimum 200).",
+	"settings.showLink.name": "Show link under maps",
+	"settings.showLink.desc": "Also show a link for services that display a map in the note.",
+	"settings.linkLang.name": "Link text language",
+	"settings.linkLang.desc": "Language of the “Map of …” link text.",
+	"settings.defaultService.name": "Default service for @map",
+	"settings.defaultService.desc": "“Auto” picks by Obsidian's language: Simplified Chinese → Baidu, otherwise Google. Yandex Maps is used only when written as @yxmap, @yamap or @ЯКарты.",
+	"settings.baiduSrc.name": "Baidu source identifier (src)",
+	"settings.baiduSrc.desc": "Identifier passed to the Baidu URI API.",
+	"settings.coords.name": "Enable coordinate rendering",
+	"settings.coords.desc": "Convert place names to coordinates and draw the map with Leaflet instead of an embedded page. Use this if the embed URLs stop working.",
+	"settings.geocoder.name": "Geocoder",
+	"settings.geocoderUrl.name": "Geocoder URL",
+	"settings.geocoderUrl.desc": "Change this if the server operator asks, or to use your own server. Leave empty for the public server.",
+	"settings.email.name": "Contact email",
+	"settings.email.desc": "Optional. Sent to the geocoder so the operator can contact you instead of blocking you.",
+	"settings.tileUrl.name": "Tile URL",
+	"settings.tileUrl.desc": "Leaflet tile URL template ({z}/{x}/{y}).",
+	"settings.tileAttribution.name": "Tile attribution",
+	"settings.tileAttribution.desc": "Always shown on the map. HTML allowed.",
+	"settings.tilePreset.name": "Tile preset",
+	"settings.tilePreset.osm": "OpenStreetMap standard",
+	"settings.tilePreset.gsi": "GSI Japan (standard)",
+	"settings.tilePreset.custom": "Custom",
+	"settings.cache.name": "Geocoding cache",
+	"settings.cache.desc": "{count} place names cached.",
+	"settings.cache.clear": "Clear",
+	"settings.privacy": "Each time a map is drawn, the place name text is sent to the selected map service (and, with coordinate rendering, to the geocoder and tile server).",
+
+	"option.auto": "Auto",
+} as const;
+
+export type I18nKey = keyof typeof en;
+export type Strings = Partial<Record<I18nKey, string>>;
+export default en as Record<I18nKey, string>;
