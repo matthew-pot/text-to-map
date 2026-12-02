@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Commands can be used inside sentences by putting the place name in brackets: `Meet at @gmap(Shibuya Station) at noon.` / `@map（渋谷駅）で待ち合わせ`. The place name becomes a link. Half- and full-width brackets both work. On by default; turn it off with *Commands inside sentences* in the settings.
+
 ## 0.2.0
 
 - Trigger names are now listed in the settings and can be changed per service. Separate several names with commas (for example `kmap, kakao`). Invalid or duplicate names are rejected with a message; a reset button restores the built-in names.

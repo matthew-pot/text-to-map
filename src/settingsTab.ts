@@ -160,6 +160,11 @@ export class TextToMapSettingTab extends PluginSettingTab {
 						control: { type: "toggle", key: "showLink" },
 					},
 					{
+						name: tr("settings.inline.name"),
+						desc: tr("settings.inline.desc"),
+						control: { type: "toggle", key: "inlineEnabled" },
+					},
+					{
 						name: tr("settings.linkLang.name"),
 						desc: tr("settings.linkLang.desc"),
 						control: { type: "dropdown", key: "linkLang", options: langOptions },

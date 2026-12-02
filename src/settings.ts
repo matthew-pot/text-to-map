@@ -11,6 +11,8 @@ export interface TextToMapSettings {
 	linkLang: "auto" | Lang;
 	defaultService: DefaultService;
 	baiduSrc: string;
+	/** `@cmd(place)` inside sentences (link only). */
+	inlineEnabled: boolean;
 	/** Trigger names the user changed, per service. Others use the built-in names. */
 	triggers: TriggerOverrides;
 	// --- optional coordinate route ---
@@ -46,6 +48,7 @@ export const DEFAULT_SETTINGS: TextToMapSettings = {
 	linkLang: "auto",
 	defaultService: "auto",
 	baiduSrc: "text-to-map",
+	inlineEnabled: true,
 	triggers: {},
 	coordsEnabled: false,
 	geocoder: "nominatim",

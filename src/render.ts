@@ -3,9 +3,10 @@
  * Shared by reading mode, Live Preview and code blocks.
  */
 
+import { setIcon } from "obsidian";
 import { t, Lang } from "./i18n";
 import { renderLeaflet } from "./leafletMap";
-import type { MapDirective } from "./parser";
+import type { InlineDirective, MapDirective } from "./parser";
 import { buildEmbedUrl, buildLinkUrl, MapService } from "./services";
 import { MIN_PX, parseSize, resolveSize } from "./size";
 import type { GeocodeService } from "./geocode";
@@ -106,4 +107,25 @@ export function renderMap(parent: HTMLElement, d: MapDirective, host: RenderHost
 	}
 
 	return () => cleanups.forEach((f) => f());
+}
+
+/**
+ * In-sentence command: the place name itself becomes the link, so the
+ * sentence reads naturally. The full "Map of … (service)" text is the tooltip.
+ */
+export function renderInlineLink(d: InlineDirective, host: RenderHost): HTMLElement {
+	const service = host.resolveService({ trigger: d.trigger, service: d.service, place: d.place, sizeText: null });
+	const linkLang = host.linkLang();
+	const label = t(linkLang, "link.withService", {
+		text: t(linkLang, "link.text", { place: d.place }),
+		service: t(linkLang, `service.${service.id}`),
+	});
+	const a = createEl("a", {
+		cls: "external-link ttm-inline-link",
+		href: buildLinkUrl(service, d.place, host.settings.baiduSrc),
+		attr: { target: "_blank", rel: "noopener noreferrer", title: label, "aria-label": label },
+	});
+	setIcon(a.createSpan({ cls: "ttm-inline-icon" }), "map-pin");
+	a.createSpan({ text: d.place });
+	return a;
 }

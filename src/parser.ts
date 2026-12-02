@@ -101,19 +101,17 @@ function count(haystack: string, needle: string): number {
 }
 
 /**
- * Finds directive lines in a whole document. Used by Live Preview, where the
- * parse tree may be incomplete for off-screen text.
- *
- * Skips everything that reading mode does not render as a top-level paragraph,
- * so that both modes agree:
- * - YAML front matter
- * - fenced code blocks (``` / ~~~)
- * - `$$` math blocks and `%%` comment blocks
- * - lazy continuation lines of a list item or block quote
- *   (a column-0 line directly after `- item` / `> quote` belongs to that item)
+ * How each line of a document may be used:
+ * - "skip": not rendered as text (front matter, fenced code, `$$` math,
+ *   `%%` comments) — no commands at all
+ * - "inline": text, but not a top-level paragraph line (headings, list
+ *   items, quotes and their lazy continuation lines) — only `@cmd(place)`
+ * - "line": top-level paragraph text — line-start `@cmd place` too
  */
-export function findDirectives(lines: readonly string[]): LocatedDirective[] {
-	const out: LocatedDirective[] = [];
+export type LineContext = "skip" | "inline" | "line";
+
+export function lineContexts(lines: readonly string[]): LineContext[] {
+	const out: LineContext[] = new Array<LineContext>(lines.length).fill("skip");
 	let i = 0;
 	if (lines[0]?.trimEnd() === "---") {
 		for (i = 1; i < lines.length; i++) {
@@ -150,6 +148,7 @@ export function findDirectives(lines: readonly string[]): LocatedDirective[] {
 		}
 		if (line.trim() === "") {
 			container = false;
+			out[i] = "line";
 			continue;
 		}
 		const trimmed = line.trimStart();
@@ -163,15 +162,135 @@ export function findDirectives(lines: readonly string[]): LocatedDirective[] {
 		}
 		if (/^#{1,6}(\s|$)/.test(line)) {
 			container = false;
+			out[i] = "inline";
 			continue;
 		}
 		if (/^\s*(?:[-*+]|\d{1,9}[.)])(?:\s|$)|^ {0,3}>/.test(line)) {
 			container = true;
+			out[i] = "inline";
 			continue;
 		}
-		if (container) continue;
+		out[i] = container ? "inline" : "line";
+	}
+	return out;
+}
+
+/**
+ * Finds line-start directives in a whole document. Used by Live Preview,
+ * where the parse tree may be incomplete for off-screen text. Only
+ * top-level paragraph lines count, so that it agrees with reading mode.
+ */
+export function findDirectives(lines: readonly string[], contexts = lineContexts(lines)): LocatedDirective[] {
+	const out: LocatedDirective[] = [];
+	lines.forEach((line, i) => {
+		if (contexts[i] !== "line") return;
 		const d = parseLine(line);
 		if (d) out.push({ line: i, directive: d });
+	});
+	return out;
+}
+
+// ---------------------------------------------------------------------------
+// In-sentence commands: `@gmap(Shibuya Station)` / `@map（渋谷駅）`
+
+export interface InlineDirective {
+	/** Offset of `@` (or of the escaping `\`) in the scanned text */
+	start: number;
+	/** Offset just past the closing bracket */
+	end: number;
+	trigger: string;
+	service: ServiceId | "auto";
+	place: string;
+	/** Written as `\@cmd(...)`: must be left as text */
+	escaped: boolean;
+}
+
+const INLINE_RE = /@([\p{L}\p{N}_-]+)([(（])/gu;
+const CLOSE: Record<string, string> = { "(": ")", "（": "）" };
+/**
+ * Characters that may not come right before `@`: they mean the `@` is part
+ * of an e-mail address, URL, handle or word (me@map(…), example.com/@gmap(…)).
+ * Letters of scripts written without spaces (日本語, 中文) are allowed.
+ */
+const BLOCKED_BEFORE = /[A-Za-z0-9_@./:+\-%=~&#]/;
+const MAX_PLACE = 200;
+
+/**
+ * Finds `@cmd(place)` in one piece of text (no line breaks inside a match).
+ * Brackets must be the same kind; nested pairs of that kind are allowed:
+ * `@gmap(Tokyo Station (Marunouchi))`.
+ */
+export function findInline(text: string): InlineDirective[] {
+	const out: InlineDirective[] = [];
+	INLINE_RE.lastIndex = 0;
+	let m: RegExpExecArray | null;
+	while ((m = INLINE_RE.exec(text))) {
+		const at = m.index;
+		const prev = at > 0 ? text[at - 1] : "";
+		const escaped = prev === "\\";
+		if (!escaped && prev && BLOCKED_BEFORE.test(prev)) continue;
+		const service = resolveTrigger(m[1]);
+		if (!service) continue;
+
+		const open = m[2];
+		const close = CLOSE[open];
+		const bodyStart = at + m[0].length;
+		let depth = 1;
+		let j = bodyStart;
+		for (; j < text.length && j - bodyStart <= MAX_PLACE; j++) {
+			const ch = text[j];
+			if (ch === "\n") break;
+			if (ch === open) depth++;
+			else if (ch === close && --depth === 0) break;
+		}
+		if (depth !== 0 || text[j] !== close) continue;
+		const place = text.slice(bodyStart, j).trim();
+		if (place === "") continue;
+
+		out.push({
+			start: escaped ? at - 1 : at,
+			end: j + 1,
+			trigger: m[1],
+			service,
+			place,
+			escaped,
+		});
+		INLINE_RE.lastIndex = j + 1;
 	}
+	return out;
+}
+
+/**
+ * Replaces Markdown that is not plain text (inline code, inline math,
+ * links, bare URLs, comments) with spaces, keeping every offset, so that
+ * commands inside them are not found.
+ */
+export function maskNonText(text: string): string {
+	const blank = (s: string) => s.replace(/[^\n]/g, " ");
+	return text
+		.replace(/(`+)[^`\n][\s\S]*?\1/g, blank)
+		.replace(/<!--[\s\S]*?-->/g, blank)
+		.replace(/%%[\s\S]*?%%/g, blank)
+		.replace(/\$(?=\S)[^$\n]*\S\$/g, blank)
+		.replace(/!?\[\[[^\]\n]*\]\]/g, blank)
+		.replace(/!?\[[^\]\n]*\]\([^)\n]*\)/g, blank)
+		.replace(/<https?:\/\/[^>\s]*>|https?:\/\/[^\s)）]+/g, blank);
+}
+
+export interface LocatedInline extends InlineDirective {
+	/** 0-based line index; start/end are offsets within that line */
+	line: number;
+}
+
+/** In-sentence commands in a whole document (Live Preview). Escaped ones are left out. */
+export function findInlineInDocument(lines: readonly string[], contexts = lineContexts(lines)): LocatedInline[] {
+	const out: LocatedInline[] = [];
+	lines.forEach((line, i) => {
+		if (contexts[i] === "skip" || !line.includes("@")) return;
+		if (contexts[i] === "line" && parseLine(line)) return; // the whole line is a map
+		for (const d of findInline(maskNonText(line))) {
+			if (!d.escaped) out.push({ ...d, line: i });
+		}
+	});
 	return out;
 }

@@ -38,6 +38,19 @@
 	padding: 1em;
 	text-align: center;
 }
+/* In-sentence command: @gmap(Shibuya Station) */
+.ttm-inline-link {
+	white-space: nowrap;
+}
+.ttm-inline-icon {
+	display: inline-flex;
+	vertical-align: -0.15em;
+	margin-right: 0.1em;
+}
+.ttm-inline-icon svg {
+	width: 0.95em;
+	height: 0.95em;
+}
 .ttm-live {
 	cursor: text;
 }

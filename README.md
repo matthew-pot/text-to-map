@@ -38,6 +38,20 @@ large
 ```
 ````
 
+### Inside a sentence
+
+Put the place name in brackets right after the trigger to use it in the middle of a sentence. The place name becomes a link; no map is embedded, so the sentence stays readable.
+
+```markdown
+Let's meet at @gmap(Shibuya Station) at noon.
+12時に@map（渋谷駅）で待ち合わせ。
+```
+
+- Half-width `( )` and full-width `（ ）` brackets both work; the opening and closing bracket must be the same kind. Brackets of the same kind may be nested: `@gmap(Tokyo Station (Marunouchi))`.
+- No space between the trigger and the bracket. `@gmap (Paris)` at the start of a line is the line form above.
+- The command is ignored right after letters, digits or `.` `/` `@` and similar (so e-mail addresses and URLs are left alone), inside code, math and links, and when written as `\@gmap(…)`. It works right after Japanese or Chinese text.
+- Turn it off with *Settings → Text to Map → Commands inside sentences* (on by default).
+
 ### Map size
 
 Add `|` after the place name and describe the size in plain words. Words from any supported language are accepted, whatever language Obsidian is set to, so a note looks the same on every device.
@@ -90,6 +104,7 @@ Embedded maps rely on unofficial URLs that may stop working, so a link is always
 | --- | --- | --- |
 | Map height | 300px | Default height of embedded maps |
 | Show link under maps | On | Also show a link for services that display a map |
+| Commands inside sentences | On | Turn `@gmap(place)` inside sentences into links |
 | Link text language | Auto | Language of the "Map of …" link text |
 | Default service for `@map` | Auto | Auto / Google / Baidu |
 | Triggers | See the table above | Names for each service, separated by commas |

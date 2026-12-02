@@ -1,15 +1,24 @@
 /**
- * Live Preview: replaces `@trigger …` lines with a block widget unless the
- * selection touches that line (then the source is shown for editing).
+ * Live Preview: replaces `@trigger …` lines with a block widget, and
+ * in-sentence `@trigger(place)` with an inline link, unless the selection
+ * touches them (then the source is shown for editing).
  *
  * Block decorations must come from a StateField, not a ViewPlugin.
  */
 
-import { EditorState, Extension, RangeSetBuilder, StateField, Text, Transaction } from "@codemirror/state";
+import { EditorState, Extension, Range, StateField, Text, Transaction } from "@codemirror/state";
 import { Decoration, DecorationSet, EditorView, WidgetType } from "@codemirror/view";
 import { editorLivePreviewField } from "obsidian";
-import { findDirectives, LocatedDirective, MapDirective } from "./parser";
-import { renderMap, RenderHost } from "./render";
+import {
+	findDirectives,
+	findInlineInDocument,
+	InlineDirective,
+	lineContexts,
+	LocatedDirective,
+	LocatedInline,
+	MapDirective,
+} from "./parser";
+import { renderInlineLink, renderMap, RenderHost } from "./render";
 import { parseSize, resolveSize } from "./size";
 
 const cleanupFor = new WeakMap<HTMLElement, () => void>();
@@ -18,19 +27,52 @@ const cleanupFor = new WeakMap<HTMLElement, () => void>();
  * Documents are immutable, so the scan result can be reused for every
  * transaction that only moves the cursor.
  */
-let scanCache = new WeakMap<Text, LocatedDirective[]>();
+interface Scan {
+	blocks: LocatedDirective[];
+	inline: LocatedInline[];
+}
+let scanCache = new WeakMap<Text, Scan>();
 
 /** Must be called when the trigger names change: cached scans used the old names. */
 export function resetScanCache(): void {
 	scanCache = new WeakMap();
 }
-function directivesIn(doc: Text): LocatedDirective[] {
+function scan(doc: Text): Scan {
 	let found = scanCache.get(doc);
 	if (!found) {
-		found = doc.length === 0 ? [] : findDirectives(doc.toString().split("\n"));
+		const lines = doc.toString().split("\n");
+		const contexts = lineContexts(lines);
+		found = { blocks: findDirectives(lines, contexts), inline: findInlineInDocument(lines, contexts) };
 		scanCache.set(doc, found);
 	}
 	return found;
+}
+
+class InlineMapWidget extends WidgetType {
+	constructor(
+		private host: RenderHost,
+		private d: InlineDirective,
+		private generation: number,
+	) {
+		super();
+	}
+
+	eq(other: InlineMapWidget): boolean {
+		return (
+			other.generation === this.generation &&
+			other.d.service === this.d.service &&
+			other.d.place === this.d.place
+		);
+	}
+
+	toDOM(): HTMLElement {
+		return renderInlineLink(this.d, this.host);
+	}
+
+	ignoreEvent(): boolean {
+		// Let the browser follow the link instead of moving the cursor.
+		return true;
+	}
 }
 
 class MapWidget extends WidgetType {
@@ -87,19 +129,30 @@ export function livePreviewExtension(host: RenderHost, generation: () => number)
 	const build = (state: EditorState): DecorationSet => {
 		if (!state.field(editorLivePreviewField, false)) return Decoration.none;
 		const doc = state.doc;
-		const builder = new RangeSetBuilder<Decoration>();
+		const ranges: Range<Decoration>[] = [];
 		const gen = generation();
-		for (const { line, directive } of directivesIn(doc)) {
+		const touched = (from: number, to: number) =>
+			state.selection.ranges.some((r) => r.from <= to && r.to >= from);
+		const { blocks, inline } = scan(doc);
+
+		for (const { line, directive } of blocks) {
 			const l = doc.line(line + 1);
-			const touched = state.selection.ranges.some((r) => r.from <= l.to && r.to >= l.from);
-			if (touched) continue;
-			builder.add(
-				l.from,
-				l.to,
-				Decoration.replace({ widget: new MapWidget(host, directive, gen), block: true }),
+			if (touched(l.from, l.to)) continue;
+			ranges.push(
+				Decoration.replace({ widget: new MapWidget(host, directive, gen), block: true }).range(l.from, l.to),
 			);
 		}
-		return builder.finish();
+
+		if (host.settings.inlineEnabled) {
+			for (const d of inline) {
+				const l = doc.line(d.line + 1);
+				const from = l.from + d.start;
+				const to = l.from + d.end;
+				if (touched(from, to)) continue;
+				ranges.push(Decoration.replace({ widget: new InlineMapWidget(host, d, gen) }).range(from, to));
+			}
+		}
+		return Decoration.set(ranges, true);
 	};
 
 	const needsRebuild = (tr: Transaction) =>
