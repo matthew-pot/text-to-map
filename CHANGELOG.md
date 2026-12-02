@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.1
+
+- In-sentence commands now also work with spaces before the bracket: `@map (Kyoto Station)`, `@map （京都駅）` (half-width or full-width spaces). At the start of a line, `@map (Kyoto Station) …` is treated as an in-sentence command, not as a map line.
+- Added tests for full-width brackets at the start of a line (`@map（京都駅）で…`).
+
 ## 0.3.0
 
 - Commands can be used inside sentences by putting the place name in brackets: `Meet at @gmap(Shibuya Station) at noon.` / `@map（渋谷駅）で待ち合わせ`. The place name becomes a link. Half- and full-width brackets both work. On by default; turn it off with *Commands inside sentences* in the settings.

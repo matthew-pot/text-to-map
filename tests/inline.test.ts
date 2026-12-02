@@ -32,8 +32,35 @@ void test("brackets must match", () => {
 	assert.deepEqual(places("@gmap(   )"), [], "blank");
 });
 
-void test("no space between command and bracket", () => {
-	assert.deepEqual(places("@gmap (Paris)"), []);
+void test("spaces between command and bracket", () => {
+	assert.deepEqual(places("Meet at @map (Kyoto Station) at noon."), ["Kyoto Station"]);
+	assert.deepEqual(places("12時に@map （京都駅）で待ち合わせ。"), ["京都駅"], "half-width space, full-width bracket");
+	assert.deepEqual(places("12時に@map　（京都駅）で待ち合わせ。"), ["京都駅"], "full-width space");
+	assert.deepEqual(places("@gmap  (Paris)"), ["Paris"], "several spaces");
+	const text = "at @gmap (Shibuya) now";
+	const [d] = findInline(text);
+	assert.equal(text.slice(d.start, d.end), "@gmap (Shibuya)");
+	assert.deepEqual(places("@gmap\n(Paris)"), [], "not across lines");
+	assert.deepEqual(places("@gmap Paris (France)"), [], "other text before the bracket");
+});
+
+void test("full-width brackets at the start of a line and in a document", () => {
+	assert.deepEqual(places("@map（京都駅）"), ["京都駅"]);
+	const doc = ["@map（京都駅）で待ち合わせ。", "@map (Kyoto Station) is big.", "今日は @map （京都駅） に行く。"];
+	assert.deepEqual(findDirectives(doc), []);
+	assert.deepEqual(
+		findInlineInDocument(doc).map((d) => [d.line, d.place]),
+		[
+			[0, "京都駅"],
+			[1, "Kyoto Station"],
+			[2, "京都駅"],
+		],
+	);
+});
+
+void test("line form is kept when the bracket is not a complete command", () => {
+	assert.deepEqual(findDirectives(["@map (Kyoto"]).map((d) => d.directive.place), ["(Kyoto"]);
+	assert.deepEqual(findDirectives(["@map Kyoto (Station)"]).map((d) => d.directive.place), ["Kyoto (Station)"]);
 });
 
 void test("e-mail addresses, URLs and words are ignored", () => {

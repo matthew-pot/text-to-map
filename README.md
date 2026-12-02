@@ -48,7 +48,7 @@ Let's meet at @gmap(Shibuya Station) at noon.
 ```
 
 - Half-width `( )` and full-width `（ ）` brackets both work; the opening and closing bracket must be the same kind. Brackets of the same kind may be nested: `@gmap(Tokyo Station (Marunouchi))`.
-- No space between the trigger and the bracket. `@gmap (Paris)` at the start of a line is the line form above.
+- Spaces between the trigger and the bracket are allowed: `@map (Kyoto Station)` and `@map （京都駅）` work the same as `@map(Kyoto Station)`, also at the start of a line.
 - The command is ignored right after letters, digits or `.` `/` `@` and similar (so e-mail addresses and URLs are left alone), inside code, math and links, and when written as `\@gmap(…)`. It works right after Japanese or Chinese text.
 - Turn it off with *Settings → Text to Map → Commands inside sentences* (on by default).
 

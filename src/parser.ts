@@ -62,12 +62,16 @@ export function resolveTrigger(name: string): ServiceId | "auto" | null {
 /**
  * Parses one source line. Returns null if the line is not a map directive.
  * The line must start at column 0 (no indentation, not inside a list item).
+ * A line that starts with a complete in-sentence command, even with spaces
+ * before the bracket (`@map (Kyoto Station) …`), is not a map line.
  */
 export function parseLine(line: string): MapDirective | null {
-	const m = LINE_RE.exec(line.replace(/\r$/, ""));
+	const text = line.replace(/\r$/, "");
+	const m = LINE_RE.exec(text);
 	if (!m) return null;
 	const service = resolveTrigger(m[1]);
 	if (!service) return null;
+	if (/^\s*[(（]/u.test(m[2] ?? "") && findInline(text).some((d) => d.start === 0)) return null;
 	const { place, sizeText } = splitPlaceAndSize(m[2] ?? "");
 	return { trigger: m[1], service, place, sizeText };
 }
@@ -191,7 +195,8 @@ export function findDirectives(lines: readonly string[], contexts = lineContexts
 }
 
 // ---------------------------------------------------------------------------
-// In-sentence commands: `@gmap(Shibuya Station)` / `@map（渋谷駅）`
+// In-sentence commands: `@gmap(Shibuya Station)` / `@map（渋谷駅）` /
+// `@map (Kyoto Station)` (spaces before the bracket are allowed)
 
 export interface InlineDirective {
 	/** Offset of `@` (or of the escaping `\`) in the scanned text */
@@ -205,7 +210,8 @@ export interface InlineDirective {
 	escaped: boolean;
 }
 
-const INLINE_RE = /@([\p{L}\p{N}_-]+)([(（])/gu;
+/** Half-width spaces, tabs and full-width spaces (U+3000) may come between the trigger and the bracket. */
+const INLINE_RE = /@([\p{L}\p{N}_-]+)[ \t\u3000]*([(（])/gu;
 const CLOSE: Record<string, string> = { "(": ")", "（": "）" };
 /**
  * Characters that may not come right before `@`: they mean the `@` is part
