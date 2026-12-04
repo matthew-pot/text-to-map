@@ -4,6 +4,8 @@
 
 An [Obsidian](https://obsidian.md) plugin that takes a place name, address or landmark written in your note and shows it on a map inside the note, or gives you a link that opens it in a map service. No API key and no account required.
 
+![Text to Map demo: typing @map Eiffel Tower to embed a Google map, turning a place inside a sentence into a link with @gmap(Café de Flore), a small map with @gmap Montmartre | small, and link-only results for Apple Maps and Bing Maps](https://raw.githubusercontent.com/matthew-pot/text-to-map/main/docs/demo.gif)
+
 ```markdown
 @map Tokyo Station
 @gmap Eiffel Tower | large

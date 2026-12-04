@@ -4,6 +4,8 @@
 
 ノートに書いた地名・住所・施設名を地図サービスに渡し、ノート内に地図を表示するか、各社の地図を開くリンクを作ります。APIキーもアカウント登録も要りません。
 
+![Text to Map のデモ：@map Eiffel Tower と書いてGoogleマップを埋め込み、@gmap(Café de Flore) で文中の地名をリンクにし、@gmap Montmartre | small で小さな地図を出し、Apple マップと Bing Maps はリンクだけを出す様子（画面は英語）](https://raw.githubusercontent.com/matthew-pot/text-to-map/main/docs/demo.gif)
+
 ## インストール
 
 Obsidian 1.13.0 以降が必要です。
